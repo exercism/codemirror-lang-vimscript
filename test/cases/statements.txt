@@ -1,0 +1,99 @@
+# let with each kind of target
+
+let x = 1
+let [a, b] = [1, 2]
+let [first; rest] = xs
+let d.key = 2
+let l[0] += 1
+let &l:shiftwidth = 2
+let $HOME = '/'
+let @a = 'x'
+let s .= 'y'
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,Number),LetStatement(let,ListPattern("[",VariableDefinition,",",VariableDefinition,"]"),AssignOp,List("[",Number,",",Number,"]")),LetStatement(let,ListPattern("[",VariableDefinition,";",VariableDefinition,"]"),AssignOp,VariableName),LetStatement(let,VariableName,Property(PropertyName),AssignOp,Number),LetStatement(let,VariableName,Subscript("[",Number,"]"),UpdateOp,Number),LetStatement(let,Option,AssignOp,Number),LetStatement(let,EnvironmentVariable,AssignOp,String),LetStatement(let,Register,AssignOp,String),LetStatement(let,VariableDefinition,UpdateOp,String))
+
+# unlet, call, eval, throw and return
+
+unlet s:cache
+call Foo(1)
+eval xs->add(1)
+throw 'oops'
+return
+
+==>
+
+Program(UnletStatement(unlet,VariableName),CallStatement(call,CallExpression(VariableName,ArgList("(",Number,")"))),EvalStatement(eval,MethodCall(VariableName,"->",MethodName,ArgList("(",Number,")"))),ThrowStatement(throw,String),ReturnStatement(return))
+
+# echo with several expressions
+
+echo a b
+echomsg 'x'
+execute 'normal! ' . n
+
+==>
+
+Program(EchoStatement(echo,VariableName,VariableName),EchoStatement(echo,String),ExecuteStatement(execute,BinaryExpression(String,ConcatOp,VariableName)))
+
+# if, elseif and else
+
+if a
+  let x = 1
+elseif b
+  let x = 2
+else
+  let x = 3
+endif
+
+==>
+
+Program(IfStatement(if,VariableName,LetStatement(let,VariableDefinition,AssignOp,Number),ElseIfClause(elseif,VariableName,LetStatement(let,VariableDefinition,AssignOp,Number)),ElseClause(else,LetStatement(let,VariableDefinition,AssignOp,Number)),endif))
+
+# for and while loops
+
+for x in xs
+  continue
+endfor
+for [k, v] in items(d)
+endfor
+while 1
+  break
+endwhile
+
+==>
+
+Program(ForStatement(for,VariableDefinition,in,VariableName,ContinueStatement(continue),endfor),ForStatement(for,ListPattern("[",VariableDefinition,",",VariableDefinition,"]"),in,CallExpression(VariableName,ArgList("(",VariableName,")")),endfor),WhileStatement(while,Number,BreakStatement(break),endwhile))
+
+# try, catch and finally
+
+try
+  throw 'x'
+catch /^E/
+catch
+finally
+endtry
+
+==>
+
+Program(TryStatement(try,ThrowStatement(throw,String),CatchClause(catch,RawArgs),CatchClause(catch),FinallyClause(finally),endtry))
+
+# Raw commands and modifiers
+
+normal! gg
+set nocompatible
+silent! call Foo()
+
+==>
+
+Program(Command(CommandName,"!",RawArgs),Command(CommandName,RawArgs),CommandModifier("!"),CallStatement(call,CallExpression(VariableName,ArgList("(",")"))))
+
+# Abbreviated command words
+
+fu! F()
+  retu 1
+endf
+
+==>
+
+Program(FunctionDefinition(function,"!",FunctionName,ParamList("(",")"),ReturnStatement(return,Number),endfunction))

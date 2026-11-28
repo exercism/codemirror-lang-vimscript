@@ -6,7 +6,8 @@
 //
 // - A line break ends a command. If the next line starts with `\` (or, as in
 //   Vim9 script, with `->`), the line carries on, so the break is skipped. A
-//   break inside an open bracket is skipped too.
+//   break inside an open bracket is skipped too, and a context tracker counts
+//   the brackets.
 // - `"` starts a comment where a string can't go, and at the start of a line.
 //   Everywhere else it starts a string.
 // - `#` followed by a space starts a Vim9 comment.
@@ -29,6 +30,8 @@
   ternary @right,
   echo
 }
+
+@context bracketDepth from "./tokens"
 
 @top Program { cmd? (sep cmd?)* }
 
@@ -150,7 +153,7 @@ DefDefinition {
   kw_enddef
 }
 
-FunctionName { Identifier (memberDot PropertyName)* }
+FunctionName { identifier (memberDot PropertyName)* }
 
 ParamList { "(" commaSep<Parameter | Spread> ")" }
 
@@ -247,17 +250,17 @@ MethodCall {
 
 IsOp { kw_is | kw_isnot }
 
-VariableName { Identifier ~arrow }
+VariableName { identifier ~arrow }
 
-VariableDefinition { Identifier ~arrow }
+VariableDefinition { identifier ~arrow }
 
-PropertyName { Identifier }
+PropertyName { identifier }
 
-MethodName { Identifier }
+MethodName { identifier }
 
-TypeName { Identifier }
+TypeName { identifier }
 
-TypeDefinition { Identifier }
+TypeDefinition { identifier }
 
 commaSep<content> { (content ("," content)* ","?)? }
 
@@ -274,7 +277,7 @@ LogicOp<op> { op }
   RawArgs
 }
 
-@external specialize { Identifier } keywords from "./tokens" {
+@external specialize { identifier } keywords from "./tokens" {
   kw_let[@name=let], kw_const[@name=const], kw_var[@name=var],
   kw_final[@name=final], kw_unlet[@name=unlet], kw_return[@name=return],
   kw_call[@name=call], kw_eval[@name=eval], kw_throw[@name=throw],
@@ -299,7 +302,7 @@ LogicOp<op> { op }
   identStart { $[a-zA-Z_] }
   identChar { $[a-zA-Z0-9_#] }
 
-  Identifier {
+  identifier {
     ($[gslabwtv] ":")? identStart identChar* |
     "a:" @digit+
   }

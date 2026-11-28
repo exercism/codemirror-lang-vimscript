@@ -1,0 +1,96 @@
+# Numbers
+
+let n = [1, 1.5, 1.5e3, 0x1F, 0b101, 0o17, 0z00FF]
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,List("[",Number,",",Number,",",Number,",",Number,",",Number,",",Number,",",Number,"]")))
+
+# Operators and precedence
+
+let x = !a || b && c == d + e * -f
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(UnaryExpression(LogicOp("!"),VariableName),LogicOp("||"),BinaryExpression(VariableName,LogicOp("&&"),BinaryExpression(VariableName,CompareOp,BinaryExpression(VariableName,ArithOp("+"),BinaryExpression(VariableName,ArithOp("*"),UnaryExpression(ArithOp("-"),VariableName))))))))
+
+# Comparison operators with case modifiers
+
+let x = a ==# b || a =~? 'x' || a is v:null || a isnot# b
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(VariableName,CompareOp,VariableName),LogicOp("||"),BinaryExpression(VariableName,CompareOp,String)),LogicOp("||"),BinaryExpression(VariableName,IsOp(is),VariableName)),LogicOp("||"),BinaryExpression(VariableName,IsOp(isnot),VariableName))))
+
+# The ternary and falsy operators
+
+let x = a ? b : c ? d : e
+let y = a ?? b
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,TernaryExpression(VariableName,"?",VariableName,":",TernaryExpression(VariableName,"?",VariableName,":",VariableName))),LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(VariableName,LogicOp("??"),VariableName)))
+
+# Concatenation and members
+
+let s = a . 'x' .. b
+let v = self.items[0].name
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(BinaryExpression(VariableName,ConcatOp,String),ConcatOp,VariableName)),LetStatement(let,VariableDefinition,AssignOp,MemberExpression(SubscriptExpression(MemberExpression(VariableName,Property(PropertyName)),Subscript("[",Number,"]")),Property(PropertyName))))
+
+# Subscripts and slices
+
+let x = l[1] + l[1:] + l[:-2] + l[a : b] + l[:]
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(BinaryExpression(BinaryExpression(BinaryExpression(SubscriptExpression(VariableName,Subscript("[",Number,"]")),ArithOp("+"),SubscriptExpression(VariableName,Subscript("[",Number,":","]"))),ArithOp("+"),SubscriptExpression(VariableName,Subscript("[",":",UnaryExpression(ArithOp("-"),Number),"]"))),ArithOp("+"),SubscriptExpression(VariableName,Subscript("[",VariableName,":",VariableName,"]"))),ArithOp("+"),SubscriptExpression(VariableName,Subscript("[",":","]")))))
+
+# Calls and method calls
+
+let x = len(xs)->string()->toupper()
+let y = xs->map({_, v -> v * 2})
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,MethodCall(MethodCall(CallExpression(VariableName,ArgList("(",VariableName,")")),"->",MethodName,ArgList("(",")")),"->",MethodName,ArgList("(",")"))),LetStatement(let,VariableDefinition,AssignOp,MethodCall(VariableName,"->",MethodName,ArgList("(",Lambda("{",VariableDefinition,",",VariableDefinition,"->",BinaryExpression(VariableName,ArithOp("*"),Number),"}"),")"))))
+
+# Lambdas
+
+let F = {x, y -> x + y}
+let G = {-> 1}
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,Lambda("{",VariableDefinition,",",VariableDefinition,"->",BinaryExpression(VariableName,ArithOp("+"),VariableName),"}")),LetStatement(let,VariableDefinition,AssignOp,Lambda("{","->",Number,"}")))
+
+# Vim9 arrow functions
+
+vim9script
+var F = (a, b) => a + b
+var G = () => 1
+var H = (x) => x
+
+==>
+
+Program(Command(CommandName),Declaration(var,VariableDefinition,AssignOp,ArrowFunction(ParamList("(",Parameter(VariableDefinition),",",Parameter(VariableDefinition),")"),"=>",BinaryExpression(VariableName,ArithOp("+"),VariableName))),Declaration(var,VariableDefinition,AssignOp,ArrowFunction(ParamList("(",")"),"=>",Number)),Declaration(var,VariableDefinition,AssignOp,ArrowFunction(ParamList("(",Parameter(VariableDefinition),")"),"=>",VariableName)))
+
+# Dictionaries
+
+let d = {'a': 1, 2: 'b', key: 3,}
+let e = #{name: 'x', age: 3}
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,Dictionary("{",DictionaryEntry(String,":",Number),",",DictionaryEntry(Number,":",String),",",DictionaryEntry(VariableName,":",Number),",","}")),LetStatement(let,VariableDefinition,AssignOp,LiteralDictionary("#{",LiteralEntry(PropertyName,":",String),",",LiteralEntry(PropertyName,":",Number),"}")))
+
+# Options, environment variables and registers
+
+let x = &tabstop + &l:sw
+let p = $HOME . @a
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(Option,ArithOp("+"),Option)),LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(EnvironmentVariable,ConcatOp,Register)))

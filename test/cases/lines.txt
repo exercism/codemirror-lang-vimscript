@@ -1,0 +1,59 @@
+# A continuation line
+
+let x = [
+      \ 1,
+      \ 2,
+      \ ]
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,List("[",Number,",",Number,",","]")))
+
+# A continuation comment line
+
+let x = 1
+      "\ note
+      \ + 2
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,BinaryExpression(Number,ArithOp("+"),Number)))
+
+# A Vim9 method chain over several lines
+
+vim9script
+var n = xs
+  ->filter((_, v) => v > 0)
+  ->len()
+
+==>
+
+Program(Command(CommandName),Declaration(var,VariableDefinition,AssignOp,MethodCall(MethodCall(VariableName,"->",MethodName,ArgList("(",ArrowFunction(ParamList("(",Parameter(VariableDefinition),",",Parameter(VariableDefinition),")"),"=>",BinaryExpression(VariableName,CompareOp,Number)),")")),"->",MethodName,ArgList("(",")"))))
+
+# A break inside brackets
+
+vim9script
+var xs = [
+  1,
+  2
+]
+
+==>
+
+Program(Command(CommandName),Declaration(var,VariableDefinition,AssignOp,List("[",Number,",",Number,"]")))
+
+# Commands separated by a bar
+
+if x | return 1 | endif
+
+==>
+
+Program(IfStatement(if,VariableName,"|",ReturnStatement(return,Number),"|",endif))
+
+# A leading colon
+
+:call Foo()
+
+==>
+
+Program(":",CallStatement(call,CallExpression(VariableName,ArgList("(",")"))))

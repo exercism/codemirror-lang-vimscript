@@ -1,4 +1,4 @@
-import { ExternalTokenizer, InputStream, Stack } from "@lezer/lr";
+import { ContextTracker, ExternalTokenizer, InputStream, Stack } from "@lezer/lr";
 import {
   newline,
   continuation,
@@ -65,6 +65,8 @@ const enum Ch {
   Dot = 46,
   Greater = 62,
   Question = 63,
+  ParenL = 40,
+  BracketL = 91,
   BracketR = 93,
   Backslash = 92,
   Underscore = 95,
@@ -168,6 +170,21 @@ function readDoubleQuoted(input: InputStream, start: number) {
   readComment(input);
 }
 
+// Counts the brackets open at each point. A line break inside a bracket
+// doesn't end the command, as Vim9 script allows.
+export const bracketDepth = new ContextTracker<number>({
+  start: 0,
+  shift(depth, term, _stack, input) {
+    if (term == RawArgs) return depth;
+    const ch = input.next;
+    if (ch == Ch.ParenL || ch == Ch.BracketL || ch == Ch.BraceL) return depth + 1;
+    if (ch == Ch.Hash && input.peek(1) == Ch.BraceL) return depth + 1;
+    if (ch == Ch.ParenR || ch == Ch.BracketR || ch == Ch.BraceR) return Math.max(0, depth - 1);
+    return depth;
+  },
+  hash: (depth) => depth,
+});
+
 export const lineTokens = new ExternalTokenizer(
   (input: InputStream, stack: Stack) => {
     const ch = input.next;
@@ -176,10 +193,8 @@ export const lineTokens = new ExternalTokenizer(
       const after = pastBreak(input, 0);
       const carried = continuedLine(input, after);
       if (carried >= 0) input.acceptToken(continuation, carried);
-      else if (stack.canShift(newline)) input.acceptToken(newline, after);
-      // A break inside an open bracket or after an operator can't end the
-      // command, so Vim9 script lets the command carry on.
-      else input.acceptToken(continuation, after);
+      else if (stack.context > 0) input.acceptToken(continuation, after);
+      else input.acceptToken(newline, after);
       return;
     }
 

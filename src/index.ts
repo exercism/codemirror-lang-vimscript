@@ -59,7 +59,7 @@ export const vimscriptLanguage = LRLanguage.define({
         Number: t.number,
         "VariableName Option EnvironmentVariable Register": t.variableName,
         VariableDefinition: t.definition(t.variableName),
-        "FunctionName/Identifier": t.function(t.definition(t.variableName)),
+        FunctionName: t.function(t.definition(t.variableName)),
         "CallExpression/VariableName": t.function(t.variableName),
         MethodName: t.function(t.propertyName),
         PropertyName: t.propertyName,

@@ -1,0 +1,55 @@
+# A function with arguments and attributes
+
+function! s:Add(a, b = 2, ...) abort range
+  return a:a + a:b + a:0
+endfunction
+
+==>
+
+Program(FunctionDefinition(function,"!",FunctionName,ParamList("(",Parameter(VariableDefinition),",",Parameter(VariableDefinition,AssignOp,Number),",",Spread("..."),")"),FunctionAttribute(abort),FunctionAttribute(range),ReturnStatement(return,BinaryExpression(BinaryExpression(VariableName,ArithOp("+"),VariableName),ArithOp("+"),VariableName)),endfunction))
+
+# A dictionary function
+
+function! s:obj.Get() dict
+  return self.value
+endfunction
+
+==>
+
+Program(FunctionDefinition(function,"!",FunctionName(PropertyName),ParamList("(",")"),FunctionAttribute(dict),ReturnStatement(return,MemberExpression(VariableName,Property(PropertyName))),endfunction))
+
+# A Vim9 def with types
+
+vim9script
+def g:Sum(xs: list<number>, n = 0): number
+  var total: number = 0
+  const LIMIT = 10
+  return total
+enddef
+
+==>
+
+Program(Command(CommandName),DefDefinition(def,FunctionName,ParamList("(",Parameter(VariableDefinition,":",Type(TypeName,"<",Type(TypeName),">")),",",Parameter(VariableDefinition,AssignOp,Number),")"),":",Type(TypeName),Declaration(var,VariableDefinition,":",Type(TypeName),AssignOp,Number),Declaration(const,VariableDefinition,AssignOp,Number),ReturnStatement(return,VariableName),enddef))
+
+# A Vim9 class
+
+vim9script
+class Point
+  this.x: number
+  def new(this.x)
+  enddef
+endclass
+
+==>
+
+Program(Command(CommandName),ClassDefinition(class,TypeDefinition,ClassField(MemberExpression(VariableName,Property(PropertyName)),":",Type(TypeName)),DefDefinition(def,FunctionName,ParamList("(",Parameter(MemberExpression(VariableName,Property(PropertyName))),")"),enddef),endclass))
+
+# Command words are names where a command can't go
+
+let xs = range(5)
+let F = function('Foo')
+let r = call(F, [])
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,CallExpression(VariableName,ArgList("(",Number,")"))),LetStatement(let,VariableDefinition,AssignOp,CallExpression(VariableName,ArgList("(",String,")"))),LetStatement(let,VariableDefinition,AssignOp,CallExpression(VariableName,ArgList("(",VariableName,",",List("[","]"),")"))))

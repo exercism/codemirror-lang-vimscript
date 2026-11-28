@@ -1,0 +1,67 @@
+# A comment at the start of a line
+
+" A comment
+let x = 1
+
+==>
+
+Program(Comment,LetStatement(let,VariableDefinition,AssignOp,Number))
+
+# A trailing comment after a command
+
+if x " trailing
+endif
+
+==>
+
+Program(IfStatement(if,VariableName,Comment,endif))
+
+# A string where a value goes
+
+let s = "text"
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,String))
+
+# A trailing comment that holds a quote
+
+let x = 1 " it's a note
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,Number),Comment)
+
+# An unclosed string reads as a comment
+
+return " no value
+
+==>
+
+Program(ReturnStatement(return),Comment)
+
+# A Vim9 comment
+
+vim9script
+# note
+var x = 1 # trailing
+
+==>
+
+Program(Command(CommandName),Comment,Declaration(var,VariableDefinition,AssignOp,Number),Comment)
+
+# A double-quoted string with escapes
+
+let s = "say \"hi\"\n"
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,String))
+
+# A doubled single quote
+
+let s = 'it''s'
+
+==>
+
+Program(LetStatement(let,VariableDefinition,AssignOp,String))
