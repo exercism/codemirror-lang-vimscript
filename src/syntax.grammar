@@ -1,30 +1,336 @@
-@top Program { expression* }
+// A Lezer grammar for Vim script, covering legacy Vim script and the common
+// parts of Vim9 script.
+//
+// Vim script is read line by line. src/tokens.ts holds the parts that can't be
+// written as plain token rules:
+//
+// - A line break ends a command. If the next line starts with `\` (or, as in
+//   Vim9 script, with `->`), the line carries on, so the break is skipped. A
+//   break inside an open bracket is skipped too.
+// - `"` starts a comment where a string can't go, and at the start of a line.
+//   Everywhere else it starts a string.
+// - `#` followed by a space starts a Vim9 comment.
+// - A `.` straight after a name, with a letter after it, reads a dictionary
+//   member (`self.items`). Any other `.` joins two strings.
+// - Command words such as `let` and `endif` are keywords only where a command
+//   can go, so `function('Name')` and `range(5)` still read as calls.
 
-@skip { LineComment | whitespace }
-
-expression {
-  literal
+@precedence {
+  bang,
+  member,
+  call,
+  method,
+  prefix,
+  times @left,
+  plus @left,
+  compare @left,
+  and @left,
+  or @left,
+  ternary @right,
+  echo
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+@top Program { cmd? (sep cmd?)* }
+
+body { (cmd? sep)* }
+
+cmd { ":"+ (CommandModifier* statement)? | CommandModifier* statement }
+
+CommandModifier { kw_modifier (!bang "!")? }
+
+sep { newline | "|" }
+
+statement[@isGroup=Statement] {
+  LetStatement |
+  Declaration |
+  UnletStatement |
+  ReturnStatement |
+  CallStatement |
+  EvalStatement |
+  ThrowStatement |
+  EchoStatement |
+  ExecuteStatement |
+  IfStatement |
+  ForStatement |
+  WhileStatement |
+  TryStatement |
+  FunctionDefinition |
+  DefDefinition |
+  ClassDefinition |
+  ClassField |
+  BreakStatement |
+  ContinueStatement |
+  Command |
+  ExpressionStatement
 }
+
+LetStatement { kw_let letTarget ((AssignOp | UpdateOp) expression)? }
+
+Declaration {
+  (kw_const | kw_var | kw_final)
+  (VariableDefinition (":" Type)? | ListPattern)
+  (AssignOp expression)?
+}
+
+letTarget {
+  VariableDefinition |
+  ListPattern |
+  targetExpression |
+  Option |
+  EnvironmentVariable |
+  Register
+}
+
+targetExpression { VariableName (Subscript | Property)+ }
+
+ListPattern {
+  "[" commaSep<VariableDefinition | targetExpression> (";" VariableDefinition)? "]"
+}
+
+UnletStatement { kw_unlet expression+ }
+
+ReturnStatement { kw_return expression? }
+
+CallStatement { kw_call expression }
+
+EvalStatement { kw_eval expression }
+
+ThrowStatement { kw_throw expression }
+
+EchoStatement { kw_echo (!echo expression)* }
+
+ExecuteStatement { kw_execute (!echo expression)* }
+
+BreakStatement { kw_break }
+
+ContinueStatement { kw_continue }
+
+Command { CommandName "!"? RawArgs? }
+
+ExpressionStatement { expression ((AssignOp | UpdateOp) expression)? }
+
+IfStatement {
+  kw_if expression sep body
+  ElseIfClause*
+  ElseClause?
+  kw_endif
+}
+
+ElseIfClause { kw_elseif expression sep body }
+
+ElseClause { kw_else sep body }
+
+ForStatement {
+  kw_for (VariableDefinition (":" Type)? | ListPattern) kw_in expression sep body
+  kw_endfor
+}
+
+WhileStatement { kw_while expression sep body kw_endwhile }
+
+TryStatement {
+  kw_try sep body
+  CatchClause*
+  FinallyClause?
+  kw_endtry
+}
+
+CatchClause { kw_catch RawArgs? sep body }
+
+FinallyClause { kw_finally sep body }
+
+FunctionDefinition {
+  kw_function "!"? FunctionName ParamList FunctionAttribute* sep body
+  kw_endfunction
+}
+
+FunctionAttribute { kw_range | kw_abort | kw_dict | kw_closure }
+
+DefDefinition {
+  kw_def "!"? FunctionName ParamList (":" Type)? sep body
+  kw_enddef
+}
+
+FunctionName { Identifier (memberDot PropertyName)* }
+
+ParamList { "(" commaSep<Parameter | Spread> ")" }
+
+Parameter {
+  VariableDefinition (":" Type)? (AssignOp expression)? |
+  MemberExpression
+}
+
+Spread { "..." (VariableDefinition (":" Type)?)? }
+
+ClassDefinition {
+  kw_class TypeDefinition sep body
+  kw_endclass
+}
+
+ClassField { MemberExpression ":" Type (AssignOp expression)? }
+
+Type {
+  TypeName ("<" Type ">")? |
+  TypeName "(" commaSep<Type> ")" (":" Type)?
+}
+
+expression[@isGroup=Expression] {
+  Number |
+  String |
+  List |
+  Dictionary |
+  LiteralDictionary |
+  Lambda |
+  ArrowFunction |
+  ParenthesizedExpression |
+  VariableName |
+  Option |
+  EnvironmentVariable |
+  Register |
+  UnaryExpression |
+  BinaryExpression |
+  TernaryExpression |
+  CallExpression |
+  SubscriptExpression |
+  MemberExpression |
+  MethodCall
+}
+
+ParenthesizedExpression { "(" expression ")" }
+
+String { singleQuoted | doubleQuoted }
+
+List { "[" commaSep<expression> "]" }
+
+Dictionary { "{" commaSep<DictionaryEntry> "}" }
+
+DictionaryEntry { (String | Number | VariableName) ":" expression }
+
+LiteralDictionary { "#{" commaSep<LiteralEntry> "}" }
+
+LiteralEntry { PropertyName ":" expression }
+
+Lambda { "{" commaSep<VariableDefinition> "->" expression "}" }
+
+ArrowFunction { ArrowParams (":" Type)? "=>" expression }
+
+ArrowParams[@name=ParamList] {
+  "(" commaSep<ArrowParam[@name=Parameter] { VariableDefinition (":" Type)? } | Spread> ")"
+}
+
+UnaryExpression { !prefix (LogicOp<"!"> | ArithOp<"-" | "+">) expression }
+
+BinaryExpression {
+  expression !times ArithOp<"*" | "/" | "%"> expression |
+  expression !plus (ArithOp<"+" | "-"> | ConcatOp) expression |
+  expression !compare (CompareOp | IsOp) expression |
+  expression !and LogicOp<"&&"> expression |
+  expression !or (LogicOp<"||"> | LogicOp<"??">) expression
+}
+
+TernaryExpression { expression !ternary "?" expression ":" expression }
+
+CallExpression { expression !call ArgList }
+
+ArgList { "(" commaSep<expression> ")" }
+
+SubscriptExpression { expression !call Subscript }
+
+Subscript { "[" (expression | expression? ":" expression?) "]" }
+
+MemberExpression { expression !member Property }
+
+Property { memberDot PropertyName }
+
+MethodCall {
+  expression !method "->" (MethodName | Lambda | ParenthesizedExpression) ArgList
+}
+
+IsOp { kw_is | kw_isnot }
+
+VariableName { Identifier ~arrow }
+
+VariableDefinition { Identifier ~arrow }
+
+PropertyName { Identifier }
+
+MethodName { Identifier }
+
+TypeName { Identifier }
+
+TypeDefinition { Identifier }
+
+commaSep<content> { (content ("," content)* ","?)? }
+
+ArithOp<op> { op }
+
+LogicOp<op> { op }
+
+@external tokens lineTokens from "./tokens" {
+  newline,
+  continuation,
+  Comment,
+  doubleQuoted,
+  memberDot,
+  RawArgs
+}
+
+@external specialize { Identifier } keywords from "./tokens" {
+  kw_let[@name=let], kw_const[@name=const], kw_var[@name=var],
+  kw_final[@name=final], kw_unlet[@name=unlet], kw_return[@name=return],
+  kw_call[@name=call], kw_eval[@name=eval], kw_throw[@name=throw],
+  kw_echo[@name=echo], kw_execute[@name=execute], kw_break[@name=break],
+  kw_continue[@name=continue], kw_if[@name=if], kw_elseif[@name=elseif],
+  kw_else[@name=else], kw_endif[@name=endif], kw_for[@name=for],
+  kw_in[@name=in], kw_endfor[@name=endfor], kw_while[@name=while],
+  kw_endwhile[@name=endwhile], kw_try[@name=try], kw_catch[@name=catch],
+  kw_finally[@name=finally], kw_endtry[@name=endtry],
+  kw_function[@name=function], kw_endfunction[@name=endfunction],
+  kw_def[@name=def], kw_enddef[@name=enddef], kw_class[@name=class],
+  kw_endclass[@name=endclass], kw_range[@name=range], kw_abort[@name=abort],
+  kw_dict[@name=dict], kw_closure[@name=closure], kw_is[@name=is],
+  kw_isnot[@name=isnot], kw_modifier, CommandName
+}
+
+@skip { space | continuation | Comment }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  space { $[ \t]+ }
 
-  IntegerLiteral { digit+ }
+  identStart { $[a-zA-Z_] }
+  identChar { $[a-zA-Z0-9_#] }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  Identifier {
+    ($[gslabwtv] ":")? identStart identChar* |
+    "a:" @digit+
+  }
 
-  BooleanLiteral { "true" | "false" }
+  Number {
+    @digit+ ("." @digit+ ($[eE] $[+\-]? @digit+)?)? |
+    "0" $[xX] $[0-9a-fA-F]+ |
+    "0" $[bB] $[01]+ |
+    "0" $[oO] $[0-7]+ |
+    "0" $[zZ] $[0-9a-fA-F.]*
+  }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  singleQuoted { "$"? "'" (!['\n] | "''")* "'" }
 
-  LineComment { "//" ![\n]* }
+  Option { "&" ($[lg] ":")? $[a-zA-Z]+ }
+
+  EnvironmentVariable { "$" $[a-zA-Z_] $[a-zA-Z0-9_]* }
+
+  Register { "@" $[a-zA-Z0-9"@\-*+/:.%#=] }
+
+  AssignOp { "=" }
+
+  UpdateOp { $[+\-*/%] "=" | ".=" | "..=" }
+
+  CompareOp { ("==" | "!=" | ">" | ">=" | "<" | "<=" | "=~" | "!~") $[#?]? }
+
+  ConcatOp { "." | ".." }
+
+  "(" ")" "[" "]" "{" "}" "#{"
+  "," ":" ";" "?" "!" "|" "->" "=>" "..." "<" ">"
+  "+" "-" "*" "/" "%" "&&" "||" "??"
 }
 
 @detectDelim
