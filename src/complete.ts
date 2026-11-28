@@ -48,16 +48,14 @@ const expressionSnippets: readonly Completion[] = [
   snip("{${args} -> ${expression}}", { label: "lambda", detail: "{args -> expr}", type: "keyword" }),
 ];
 
-const commandOptions: readonly Completion[] = exCommands.map(([label, info]) => ({
+const commandOptions: readonly Completion[] = exCommands.map((label) => ({
   label,
-  info,
   type: "keyword",
 }));
 
-const functionOptions: readonly Completion[] = builtinFunctions.map(([label, detail, info]) => ({
+const functionOptions: readonly Completion[] = builtinFunctions.map(([label, detail]) => ({
   label,
   detail,
-  info,
   type: "function",
 }));
 
