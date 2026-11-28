@@ -11,22 +11,21 @@
             import { EditorView, basicSetup } from "codemirror";
             import { vimscript } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `" Returns Bob's answer to a remark.
+function! Response(remark) abort
+  let l:text = trim(a:remark)
+  if empty(l:text)
+    return 'Fine. Be that way!'
+  elseif l:text =~# '?$'
+    return 'Sure.'
+  endif
+  return 'Whatever.'
+endfunction
 
-      true
-      false
-
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+let s:scores = [3, 1, 2]
+let s:best = s:scores
+      \\ ->copy()
+      \\ ->sort({a, b -> b - a})`
 
             new EditorView({
               doc: doc,
