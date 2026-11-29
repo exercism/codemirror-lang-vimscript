@@ -78,6 +78,11 @@ The grammar is in `src/syntax.grammar`, the external tokenizer is in `src/tokens
 
 `src/builtins.ts` lists Vim's built-in functions, Ex commands and `v:` variables. `scripts/builtins.mjs` writes it from the help files of a Vim install, for example `node scripts/builtins.mjs /opt/homebrew/share/vim/vim92/doc`.
 
+## Building
+
+Run `bun run prepare` to build the package into `dist`.
+`bun install` also runs it.
+
 ## Testing
 
 Run `bun run test`. It builds the package and then runs the tests in `test/`. The tests read the built package, because the grammar's external tokenizer can't be loaded when the grammar is built from source inside a test.
@@ -93,4 +98,6 @@ Run `bun run test`. It builds the package and then runs the tests in `test/`. Th
 
 ## Publishing
 
-Run `bun publish` to publish the package to NPM.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+The publish workflow builds and tests the package, then publishes it to npm.
