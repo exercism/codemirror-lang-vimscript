@@ -45,14 +45,14 @@ new EditorView({
 
 ## How the grammar reads lines
 
-Vim script is read line by line, so some of it can't be written as token rules. The external tokenizer in `src/tokens.ts` handles these parts:
+The grammar reads Vim script line by line, so some of it can't be written as token rules. The external tokenizer in `src/tokens.ts` handles these parts:
 
 - A line break ends a command. A line that starts with `\` carries on the line before it, and so does a Vim9 line that starts with `->`, `&&`, `||` or `..`. A line break inside an open bracket doesn't end the command either, which Vim9 script allows. A context tracker counts the open brackets.
 - `"` starts a comment where a string can't go, as after `endif` or after a complete expression, and at the start of a line. Everywhere else it starts a string. A string that isn't closed on its line is read as a comment.
 - `#` followed by a space starts a Vim9 comment.
-- A `.` written straight after a name, with a letter after it, reads a dictionary member such as `self.items`. Any other `.` joins two strings.
+- If a `.` comes straight after a name and a letter follows it, the grammar reads a dictionary member such as `self.items`. Any other `.` joins two strings.
 - Command words such as `let`, `if` and `endfunction` are keywords only where a command can go. Elsewhere they stay names, so `function('Name')`, `range(5)` and `call(F, [])` read as calls. The tokenizer knows the short forms Vim accepts, such as `fu`, `endf` and `retu`.
-- The arguments of commands such as `normal`, `set` and `autocmd` are kept as plain text.
+- The tokenizer keeps the arguments of commands such as `normal`, `set` and `autocmd` as plain text.
 
 ## What it doesn't read yet
 
