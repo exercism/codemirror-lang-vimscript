@@ -8,6 +8,7 @@ import { syntaxTree } from "@codemirror/language";
 import type { Text } from "@codemirror/state";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { builtinFunctions, exCommands, vimVariables } from "./builtins";
+import { onlyAtCursor } from "./typed-word";
 
 /// Snippets for the common blocks, offered where a command can start.
 export const snippets: readonly Completion[] = [
@@ -308,7 +309,8 @@ export const localCompletionSource: CompletionSource = (context) => {
   const member = context.matchBefore(/[\w)\]}]\.\w*$/);
   if (member) {
     const from = member.from + member.text.indexOf(".") + 1;
-    return { from, options: names.properties, validFor: /^\w*$/ };
+    const options = names.properties.filter((o) => !onlyAtCursor(context, o.label));
+    return { from, options, validFor: /^\w*$/ };
   }
 
   const match = context.matchBefore(word);

@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-vimscript",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Vim script language support for CodeMirror",
   "repository": {
     "type": "git",
